@@ -1,6 +1,6 @@
-# NorizonBar
+# Norizon Taskbar
 
-The bar of [Norizon Desktop](https://github.com/Noiraverse/NorizonDE) as a program of its own, written in [Noira](https://github.com/Noiraverse/Noira). It runs on Windows, next to the taskbar that is there already. You don't need anything else from Norizon to use it.
+A taskbar and dock for your desktop. It is the bar of [Norizon Desktop](https://github.com/Noiraverse/NorizonDE) as a program of its own, written in [Noira](https://github.com/Noiraverse/Noira). It runs on Windows, next to the taskbar that is there already. You don't need anything else from Norizon to use it.
 
 ![The three shapes of the bar: a straight line, a floating dock and a curve, each with a cat looking over it](assets/bars.png)
 
@@ -19,7 +19,7 @@ The bar of [Norizon Desktop](https://github.com/Noiraverse/NorizonDE) as a progr
 
 Maximized windows end above the bar while it is open. When you close it, they get that room back. A window that fills the whole screen, such as a film, covers the bar.
 
-NorizonBar doesn't hide or change the taskbar of Windows, and it doesn't start by itself when you log in. Your choices are in the folder `%APPDATA%\norizon-desktop`: the shape in the file `bar`, and the programs that stay in the dock in the file `dock`, one in each line.
+Norizon Taskbar doesn't hide or change the taskbar of Windows, and it doesn't start by itself when you log in. Your choices are in the folder `%APPDATA%\norizon-desktop`: the shape in the file `bar`, and the programs that stay in the dock in the file `dock`, one in each line.
 
 ## What is missing
 
@@ -37,7 +37,7 @@ You need Windows, git, and [Noira](https://github.com/Noiraverse/Noira) 0.3.59 o
 
 ```powershell
 noira run build.na
-build\NorizonBar\NorizonBar.exe
+build\NorizonTaskbar\NorizonTaskbar.exe
 ```
 
 `noira run build.na test` runs the tests. The build gets the code that draws the bar from NorizonDE and [Noice](https://github.com/Noiraverse/Noice) from GitHub, each in a fixed version. The program needs neither of them to run, only the files next to it.
@@ -52,4 +52,4 @@ All code here is Noira. The program calls Windows itself through its usual libra
 | Noice and Noira, and the smaller parts in them | Apache 2.0 and others | `Noice-NOTICES.txt`, which the build puts next to the program |
 | The drawing code of NorizonDE | Apache 2.0 | Its [LICENSE](https://github.com/Noiraverse/NorizonDE/blob/main/LICENSE) |
 
-The license of NorizonBar itself isn't chosen yet.
+The license of Norizon Taskbar itself isn't chosen yet.

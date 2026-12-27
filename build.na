@@ -1,4 +1,4 @@
-# Builds the bar into build/NorizonBar:
+# Builds the bar into build/NorizonTaskbar:
 #
 #   noira run build.na
 #   noira run build.na test    runs the tests
@@ -10,7 +10,7 @@ const desktop = "053448934186"
 const noice = "7c2e4f04d016"
 
 # The program and its folder. The window has its name from `bar_name` in `src/bar.na`.
-const name = "NorizonBar"
+const name = "NorizonTaskbar"
 
 fn main()
   let words = args()

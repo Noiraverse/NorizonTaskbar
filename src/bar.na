@@ -1,8 +1,8 @@
 # The bar of Norizon as a program of its own: a cat that opens the Start menu, the open windows and the clock.
 #
-#   NorizonBar                       the bar
-#   NorizonBar dock ID X BELOW       the menu of a program in the dock
-#   NorizonBar shape X BELOW         the menu to choose the shape
+#   NorizonTaskbar                       the bar
+#   NorizonTaskbar dock ID X BELOW       the menu of a program in the dock
+#   NorizonTaskbar shape X BELOW         the menu to choose the shape
 #
 # X is where the menu begins, and BELOW how far above the lower end of the screen it ends. What draws the bar comes
 # from NorizonDE. What only one system has is in a folder with its name, such as `windows`.
@@ -22,7 +22,7 @@ use strip
 use system
 use tile
 
-const bar_name = "NorizonBar"
+const bar_name = "Norizon Taskbar"
 # What `shape` ends with when the person wants no bar any more.
 const closes = 9
 # How often it looks which windows are open, in milliseconds.
