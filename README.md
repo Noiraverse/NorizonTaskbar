@@ -58,7 +58,7 @@ Required Notice: Copyright 2026 Khoa D. Vo (https://github.com/Noiraverse/Norizo
 
 A changed version needs a name of its own, and [NAMES.md](NAMES.md) says how you can use ours.
 
-You can contribute too. [Contributing](CONTRIBUTING.md) explains how, and which agreement you sign first.
+You can contribute too. [Contributing](CONTRIBUTING.md) explains how, and which agreement comes with it.
 
 These parts come from others or from sibling projects and keep their own licenses:
 

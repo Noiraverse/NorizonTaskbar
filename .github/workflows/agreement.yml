@@ -1,0 +1,13 @@
+# Turns red until the author of a pull request has ticked the contributor agreement. It runs nothing from the pull request.
+name: Contributor agreement
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize, closed]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  agreement:
+    uses: Noiraverse/.github/.github/workflows/agreement.yml@main
