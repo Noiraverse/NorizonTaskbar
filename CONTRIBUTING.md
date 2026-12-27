@@ -7,7 +7,7 @@ You can open an issue or a pull request. [Khoa](https://github.com/kynthesis) de
 Each pull request has a box to tick, which says that you agree to the [contributor agreement](https://github.com/Noiraverse/.github/blob/main/contributors/AGREEMENT.md). We can merge your work once it's ticked. The agreement says that:
 
 - you keep the copyright of your work, and can use it elsewhere as you like
-- Khoa D. Vo (NoirMoon) may use, change and sell your work under any license, including in paid versions, and you aren't paid for it
+- Khoa D. Vo, founder of NoirMoon, may use, change and sell your work under any license, including in paid versions, and you aren't paid for it
 - your work also stays available under the license that this project had when you sent it
 - your work is yours to give, and your employer agrees if you have one
 
