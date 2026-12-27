@@ -6,8 +6,8 @@
 # What draws the bar comes from NorizonDE, and the windows from Noice, each in the version below. They come together with the files in
 # `src` and those for this system, such as `windows`, in the folder `build/src`. To use other versions, for example with changes of your own, name their folders in the environment
 # variables NORIZON_DE and NOICE.
-const desktop = "053448934186"
-const noice = "7c2e4f04d016"
+const desktop = "0bd95fa66f43"
+const noice = "7a9abdc64759"
 
 # The program and its folder. The window has its name from `bar_name` in `src/bar.na`.
 const name = "NorizonTaskbar"
@@ -39,7 +39,9 @@ fn build(tests: bool) or mistake
     return
   try create_folder("build/" + name)
   try must_run("noira", ["build", "build/src/bar.na", "--window", "--out", f"build/{name}/{name}.exe"])
+  try must_run("noira", ["run", "tools/icon.na", f"build/{name}/{name}.exe", "assets/logo/norizon_taskbar.ico"])
   try must_run("xcopy", ["/Y", "/Q", "assets\\Inter-*", "build\\" + name])
+  try write_file(f"build/{name}/LICENSE.md", try read_file("LICENSE.md"))
   try write_file(f"build/{name}/Noice-NOTICES.txt", try read_file(library_folder + "/libraries/noice/NOTICES.txt"))
 
 fn windows_path(path: text) -> text

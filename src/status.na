@@ -1,0 +1,85 @@
+# The sound and the battery, left of the clock. The wheel changes how loud it is, a middle click switches the sound off and on, and a
+# click opens the settings of the system for both.
+use noice
+use look
+use now
+use tile
+
+# How often it looks at them, in microseconds.
+const status_time = 1000000
+const status_gap = 14.0
+
+const loud_sign = "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"
+const mute_sign = "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"
+
+fn look_at_status(now: Status)
+  if now.at == 0 or clock() - now.at > status_time
+    look_again(now)
+
+fn look_again(now: Status)
+  let fresh = read_status()
+  now.loud = fresh.loud
+  now.muted = fresh.muted
+  now.battery = fresh.battery
+  now.charging = fresh.charging
+  now.at = clock()
+
+fn words_of_sound(now: Status) -> text
+  if now.muted
+    return "Off"
+  return f"{now.loud}%"
+
+# How wide all of it is, or 0.0 when the computer has neither.
+fn status_wide(font: noice.Shapes, now: Status) -> number
+  let out = 0.0
+  if now.loud >= 0
+    # As wide as the widest, so that nothing moves while the wheel turns.
+    out += 23.0 + noice.width_of(font, "100%")
+  if now.battery >= 0
+    if out > 0.0
+      out += status_gap
+    out += 31.0 + noice.width_of(font, f"{now.battery}%")
+  return out
+
+# `top` is where the bar begins, and `high` how high it is.
+fn draw_status(ui: noice.Ui, font: noice.Shapes, now: Status, left: number, top: number, high: number)
+  let wide = status_wide(font, now)
+  if wide <= 0.0
+    return
+  let me = noice.place(ui, left - 6.0, top, wide + 12.0, high)
+  noice.named(ui, "Sound and battery")
+  if ui.over == me
+    noice.round_box(ui, left - 6.0, top + high / 2.0 - 16.0, wide + 12.0, 32.0, 10.0, white(0.08))
+    if now.loud >= 0 and ui.wheel != 0.0
+      change_sound(ui.wheel > 0.0)
+      look_again(now)
+    if now.loud >= 0 and ui.middle_click
+      switch_sound(not now.muted)
+      look_again(now)
+  if noice.pressed(ui, me)
+    open_quick()
+  let y = top + high / 2.0
+  let x = left
+  if now.loud >= 0
+    let sign = loud_sign
+    let color = noice.cream()
+    if now.muted
+      sign = mute_sign
+      color = soft_ink()
+    let letter = noice.icon(ui, f"<svg viewBox='0 0 24 24' fill='none' stroke='#000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='{sign}'/></svg>")
+    draw_sign(ui, letter, x, y - 9.0, 18.0, color)
+    noice.write(ui, font, words_of_sound(now), x + 23.0, y - 8.0, 1.0, color)
+    x += 23.0 + noice.width_of(font, "100%") + status_gap
+  if now.battery >= 0
+    draw_battery(ui, x, y, now)
+    noice.write(ui, font, f"{now.battery}%", x + 31.0, y - 8.0, 1.0, noice.cream())
+
+fn draw_battery(ui: noice.Ui, x: number, y: number, now: Status)
+  noice.round_frame(ui, x, y - 5.5, 22.0, 11.0, 3.5, 1.2, noice.faded(noice.cream(), 0.8))
+  noice.round_box(ui, x + 23.0, y - 2.0, 2.0, 4.0, 1.0, noice.faded(noice.cream(), 0.8))
+  let color = noice.cream()
+  if now.charging
+    color = noice.rgb(140, 210, 150)
+  else if now.battery <= 15
+    color = noice.rgb(240, 120, 100)
+  noice.round_box(ui, x + 2.2, y - 3.3, max(17.6 * clamp(number(now.battery) / 100.0, 0.0, 1.0), 1.5), 6.6, 1.8, color)

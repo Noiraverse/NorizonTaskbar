@@ -4,6 +4,8 @@
 #   NorizonTaskbar dock ID X BELOW       the menu of a program in the dock
 #   NorizonTaskbar shape X BELOW         the menu to choose the shape
 #
+# With `screen=DISPLAY2`, each of them is on that screen. The bar of the first screen starts those of the others, which end with it.
+#
 # X is where the menu begins, and BELOW how far above the lower end of the screen it ends. What draws the bar comes
 # from NorizonDE. What only one system has is in a folder with its name, such as `windows`.
 use noice
@@ -15,9 +17,11 @@ use dock
 use horizon
 use look
 use mark
+use now
 use open
 use pills
 use round
+use status
 use strip
 use system
 use tile
@@ -28,20 +32,26 @@ const closes = 9
 # How often it looks which windows are open, in milliseconds.
 const look_time = 250
 const side_wide = 150.0
+# How often it looks for new screens and for what another bar changed in the settings, in microseconds.
+const slow_time = 2000000
 
 fn main()
   let words = args()
+  let screen = take_screen_word(words)
   if length(words) == 4 and words[0] == "dock"
-    dock_menu("", words[1], place_in(words[2]), place_in(words[3]))
+    dock_menu(screen, words[1], place_in(words[2]), place_in(words[3]))
     return
   if length(words) == 3 and words[0] == "shape"
-    shape_menu(place_in(words[1]), place_in(words[2]))
+    shape_menu(screen, place_in(words[1]), place_in(words[2]))
     return
-  if is_open_already(bar_name)
+  let title = bar_name
+  if screen != ""
+    title += " " + screen
+  if is_open_already(title)
     return
   let folder = settings_folder()
   let shape = read_shape(folder)
-  let window = open_part(bar_name, bar_strip(shape)) else problem
+  let window = open_part(title, bar_strip(screen, shape)) else problem
     print_error(problem.message)
     exit(1)
   let ui = noice.Ui()
@@ -51,11 +61,15 @@ fn main()
   let tiles = new_tiles(ui)
   let kept = read_kept(folder, row.apps)
   let jobs: [int] = []
+  let others: [text] = []
+  let slow_at = 0
+  let status = Status()
   while noice.next_input(window, input, look_time)
     if row.desk
       hear_desk(row.desk)
     let i = 0
-    let quits = false
+    let quits = screen != "" and not is_open_already(bar_name)
+    let again = clock() - slow_at > slow_time
     while i < length(jobs)
       if not finished(jobs[i])
         i += 1
@@ -63,21 +77,34 @@ fn main()
       quits = quits or exit_code(jobs[i]) == closes
       remove(jobs, i)
       # A menu may have changed the settings.
+      again = true
+      row.apps = read_apps()
+    if quits
+      if screen != ""
+        # The first bar closes too, and the others with it.
+        close_bar(bar_name)
+      break
+    if again
+      slow_at = clock()
       let now = read_shape(folder)
       if now != shape
         shape = now
-        noice.change_strip(window, bar_strip(shape))
-      row.apps = read_apps()
+        noice.change_strip(window, bar_strip(screen, shape))
       kept = read_kept(folder, row.apps)
-    if quits
-      break
+      if screen == ""
+        others = start_others(others, noice.screens(window), jobs)
     noice.fit_window(window, 1280, int(cat_high + high_of(shape)))
     noice.begin(ui, input)
     let wide = number(window.w)
+    look_at_status(status)
+    let room = status_wide(font, status)
+    if room > 0.0
+      room += 16.0
     let asked: [text] = []
     if shape == Shape.dock
-      asked = draw_dock(window, ui, font, tiles, row, kept, wide, cat_high, true)
-      glass(ui, wide - dock_side - clock_wide, cat_high, clock_wide, dock_high, 20.0, 0.62)
+      asked = draw_dock(window, ui, font, tiles, row, kept, wide, cat_high, true, clock_wide + room)
+      glass(ui, wide - dock_side - clock_wide - room, cat_high, clock_wide + room, dock_high, 20.0, 0.62)
+      draw_status(ui, font, status, wide - dock_side - clock_wide - room + 18.0, cat_high, dock_high)
       draw_clock(ui, font, wide - dock_side - 18.0, cat_high + 14.0)
     else
       draw_horizon(ui, wide, cat_high, number(window.h), bend_of(shape, bar_bend))
@@ -85,14 +112,15 @@ fn main()
       noice.named(ui, "Menu")
       if noice.pressed(ui, me)
         asked = ["menu"]
-      draw_row(window, ui, font, tiles, row, wide / 2.0, cat_high + 11.0, wide - side_wide * 2.0)
+      draw_row(window, ui, font, tiles, row, wide / 2.0, cat_high + 11.0, wide - (side_wide + room) * 2.0)
+      draw_status(ui, font, status, wide - clock_wide - room, cat_high, high_of(shape))
       draw_clock(ui, font, wide - 26.0, cat_high + 14.0)
     if length(asked) == 0 and ui.right_click
       asked = ["shape", text(int(ui.mouse_x))]
     if asked == ["menu"]
       open_start()
     else if length(asked) > 0
-      push(jobs, open_menu(window, asked, high_of(shape)))
+      push(jobs, open_menu(window, screen, asked, high_of(shape)))
     noice.finish(ui)
     noice.clear(window, noice.faded(deep(), 0.0))
     noice.draw_boxes(window, ui)
@@ -100,27 +128,41 @@ fn main()
     noice.set_pointer(window, ui.pointer)
   noice.close_window(window)
 
+# Starts a bar on each screen besides the first one that has none yet. Gives back the names of those screens. One that ended stays
+# closed until its screen is plugged in again.
+fn start_others(had: [text], screens: [noice.Screen], jobs: [int]) -> [text]
+  let out: [text] = []
+  for one in screens
+    if one.x == 0 and one.y == 0
+      continue
+    push(out, copy(one.name))
+    if not contains(had, one.name)
+      push(jobs, start(own_path(), ["screen=" + one.name], "", ""))
+  return out
+
 fn place_in(word: text) -> number
   return number(word) else 0.0
 
-fn bar_strip(shape: Shape) -> noice.Strip
+fn bar_strip(screen: text, shape: Shape) -> noice.Strip
   let high = int(high_of(shape))
-  return noice.Strip(edges="bottom left right", h=int(cat_high) + high, keeps=high)
+  return noice.Strip(screen=screen, edges="bottom left right", h=int(cat_high) + high, keeps=high)
 
 # Starts this program again for a menu. The last of `words` is a place in the bar, and the menu needs the one on the screen.
-fn open_menu(window: noice.Window, words: [text], high: number) -> int
+fn open_menu(window: noice.Window, screen: text, words: [text], high: number) -> int
   let gaps = gaps_of(window)
   let x = place_in(pop(words))
   push(words, text(x + gaps[0]), text(gaps[1] + high))
+  if screen != ""
+    push(words, "screen=" + screen)
   let_front()
   return start(own_path(), words, "", "")
 
-fn shape_menu(left: number, below: number)
+fn shape_menu(screen: text, left: number, below: number)
   let folder = settings_folder()
   let items = shape_names()
   push(items, "-", "Close the bar")
   let now = find(shapes(), shape_word(read_shape(folder)))
-  let choice = pick_item(bar_name + " menu", "", Popup(left=left, top=100000.0), items, [now], below)
+  let choice = pick_item(bar_name + " menu", screen, Popup(left=left, top=100000.0), items, [now], below)
   if choice == length(items) - 1
     exit(closes)
   if choice >= 0 and choice < length(shapes())

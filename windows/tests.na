@@ -1,5 +1,6 @@
 # noira run build.na test
 use apps
+use now
 use shell
 
 fn test_texts_of_windows()
@@ -30,3 +31,13 @@ fn test_window_without_a_known_program()
   expect(app_of_window(list, explorer) == 0)
   expect(app_of_window(list, upper(explorer)) == 0)
   expect(app_of_window(list, "") == -1)
+
+fn test_small_numbers()
+  expect(small_number(1065353216) == 1.0)
+  expect(small_number(1056964608) == 0.5)
+  expect(small_number(0) == 0.0)
+
+fn test_status()
+  let now = read_status()
+  expect(now.loud >= -1 and now.loud <= 100)
+  expect(now.battery >= -1 and now.battery <= 100)

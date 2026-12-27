@@ -7,10 +7,18 @@ library "user32.dll"
   fn w_let_front(program: int32) -> int32 = "AllowSetForegroundWindow"
   fn w_find(kind: int, title: bytes) -> int = "FindWindowW"
   fn w_place(window: int, area: bytes) -> int32 = "GetWindowRect"
-  fn w_size(which: int32) -> int32 = "GetSystemMetrics"
+  fn w_screen_of(window: int, how: int32) -> int = "MonitorFromWindow"
+  fn w_screen_area(screen: int, about: bytes) -> int32 = "GetMonitorInfoW"
+  fn w_tell(window: int, what: int32, one: int, two: int) -> int32 = "PostMessageW"
 
 fn is_open_already(name: text) -> bool
   return w_find(0, wide(name)) != 0
+
+# Asks the bar with this title to close, as Alt and F4 would.
+fn close_bar(title: text)
+  let window = w_find(0, wide(title))
+  if window != 0
+    w_tell(window, 16, 0, 0)
 
 # Opens the Start menu: the key with the sign of Windows, down and up.
 fn open_start()
@@ -21,8 +29,11 @@ fn open_start()
 fn let_front()
   w_let_front(-1)
 
-# How far the window is from the left side of the screen and from its lower end, in points. A bar of Windows can be there.
+# How far the window is from the left side of its screen and from its lower end, in points. A bar of Windows can be there.
 fn gaps_of(window: noice.Window) -> [number]
   let area = bytes(16)
   w_place(window.handle, area)
-  return [number(get_int32(area, 0)) / window.scale, number(w_size(1) - get_int32(area, 12)) / window.scale]
+  let screen = bytes(40)
+  put_int32(screen, 0, 40)
+  w_screen_area(w_screen_of(window.handle, 1), screen)
+  return [number(get_int32(area, 0) - get_int32(screen, 4)) / window.scale, number(get_int32(screen, 16) - get_int32(area, 12)) / window.scale]

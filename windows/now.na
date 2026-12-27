@@ -1,0 +1,96 @@
+# How loud the computer is and how full its battery, from Windows.
+use shell
+
+library "ole32.dll"
+  fn w_make(kind: bytes, zero: int, where: int32, sort: bytes, out: bytes) -> int32 = "CoCreateInstance"
+
+library "kernel32.dll"
+  fn w_power(out: bytes) -> int32 = "GetSystemPowerStatus"
+
+library "user32.dll"
+  fn w_press(key: int32, code: int32, how: int32, more: int) = "keybd_event"
+
+# `loud` and `battery` are 0 to 100, or -1 when there is no such thing. `at` is when the program looked.
+record Status loud=-1 muted=false battery=-1 charging=false at=0
+
+fn read_status() -> Status
+  let out = Status()
+  let power = bytes(12)
+  # 128 is no battery, and 255 that Windows doesn't know.
+  if w_power(power) != 0 and get_byte(power, 1) < 128 and get_byte(power, 2) <= 100
+    out.battery = get_byte(power, 2)
+    out.charging = bit_and(get_byte(power, 1), 8) != 0
+  let sound = open_sound()
+  if sound != 0
+    let answer = bytes(8)
+    # GetMasterVolumeLevelScalar and GetMute
+    if ask_object(sound, 9, [address_of(answer)])
+      out.loud = int(small_number(get_int32(answer, 0)) * 100.0 + 0.5)
+    if ask_object(sound, 15, [address_of(answer)])
+      out.muted = get_int32(answer, 0) != 0
+    ask_object(sound, 2, [])
+  return out
+
+# One step, as with the keys of a keyboard.
+fn change_sound(up: bool)
+  let sound = open_sound()
+  if sound == 0
+    return
+  let which = 18
+  if up
+    which = 17
+  ask_object(sound, which, [0])
+  ask_object(sound, 2, [])
+
+fn switch_sound(off: bool)
+  let sound = open_sound()
+  if sound == 0
+    return
+  let muted = 0
+  if off
+    muted = 1
+  ask_object(sound, 14, [muted, 0])
+  ask_object(sound, 2, [])
+
+# The quick settings of Windows, which open with its key and A.
+fn open_quick()
+  w_press(91, 0, 0, 0)
+  w_press(65, 0, 0, 0)
+  w_press(65, 0, 2, 0)
+  w_press(91, 0, 2, 0)
+
+# IAudioEndpointVolume of the speakers in use now, or 0. It is asked anew each time, because the person can plug in others.
+fn open_sound() -> int
+  w_begin(0, 2)
+  let out = bytes(8)
+  # MMDeviceEnumerator and IMMDeviceEnumerator
+  if w_make(block_of([149, 3, 222, 188, 47, 229, 124, 70, 142, 61, 196, 87, 146, 145, 105, 46]), 0, 23, block_of([210, 100, 86, 169, 20, 150, 53, 79, 167, 70, 222, 141, 182, 54, 23, 230]), out) != 0
+    return 0
+  let list = whole_at(out, 0)
+  let there = ask_object(list, 4, [0, 1, address_of(out)])
+  ask_object(list, 2, [])
+  if not there
+    return 0
+  let speakers = whole_at(out, 0)
+  let kind = block_of([130, 44, 223, 92, 30, 132, 70, 69, 151, 34, 12, 247, 64, 120, 34, 154])
+  there = ask_object(speakers, 3, [address_of(kind), 23, 0, address_of(out)])
+  ask_object(speakers, 2, [])
+  if there
+    return whole_at(out, 0)
+  return 0
+
+fn block_of(values: [int]) -> bytes
+  let out = bytes(length(values))
+  for i, value in values
+    put_byte(out, i, value)
+  return out
+
+# A number between 0 and 1 from the 32 bits that Windows keeps it in.
+fn small_number(bits: int) -> number
+  let power = bit_and(shift_right(bits, 23), 255)
+  if power == 0
+    return 0.0
+  let out = number(bit_and(bits, 8388607) + 8388608) / 8388608.0
+  for i in power..127
+    out /= 2.0
+  return out
