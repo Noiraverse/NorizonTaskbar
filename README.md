@@ -54,7 +54,7 @@ All code here is Noira. The program calls Windows through its usual libraries, a
 
 Norizon Taskbar is source-available: you can read the code, and use, change and share it for noncommercial purposes under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Commercial use needs a separate license from [Khoa](https://github.com/kynthesis). Version 0.0.4 was published under the Apache License 2.0 and stays under it.
 
-Required Notice: Copyright 2026 Khoa D. Vo, founder of NoirMoon (https://github.com/Noiraverse/NorizonTaskbar)
+Required Notice: Copyright 2026 Khoa D. Vo (https://github.com/Noiraverse/NorizonTaskbar)
 
 A changed version needs a name of its own, and [NAMES.md](NAMES.md) says how you can use ours.
 
