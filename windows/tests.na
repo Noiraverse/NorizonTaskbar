@@ -1,0 +1,32 @@
+# noira run build.na test
+use apps
+use shell
+
+fn test_texts_of_windows()
+  for word in ["", "Notes", "Bản đồ", "日本", "a 😺 b"]
+    let there = wide(word)
+    let count = 0
+    while get_byte(there, count * 2) + get_byte(there, count * 2 + 1) > 0
+      count += 1
+    expect(narrow(there, count) == word)
+
+fn test_name_of_a_file()
+  expect(name_of_file("C:\\Program Files\\Paint\\Paint.EXE") == "Paint")
+  expect(name_of_file("C:/tools/run") == "run")
+
+fn test_programs_of_windows()
+  let explorer = environment("SystemRoot") + "\\explorer.exe"
+  expect(name_of_program(explorer) != "")
+  expect(length(icon_dots(explorer, 60)) == 60 * 60 * 4)
+  expect(name_in_windows(store + "Nobody.HasThis_123!App") == "")
+  expect(length(icon_dots("C:\\nobody\\has\\this.exe", 60)) == 0)
+
+fn test_window_without_a_known_program()
+  let list: [App] = []
+  add_app(list, "C:\\nobody\\has\\this.exe", "")
+  expect(length(list) == 0)
+  let explorer = environment("SystemRoot") + "\\explorer.exe"
+  # A window brings its program into the list once, however its path is written.
+  expect(app_of_window(list, explorer) == 0)
+  expect(app_of_window(list, upper(explorer)) == 0)
+  expect(app_of_window(list, "") == -1)

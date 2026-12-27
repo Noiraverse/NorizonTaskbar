@@ -1,0 +1,61 @@
+# Builds the bar into build/NorizonBar:
+#
+#   noira run build.na
+#   noira run build.na test    runs the tests
+#
+# What draws the bar comes from NorizonDE, and the windows from Noice, each in the version below. They come together with the files in
+# `src` and those for this system, such as `windows`, in the folder `build/src`. To use other versions, for example with changes of your own, name their folders in the environment
+# variables NORIZON_DE and NOICE.
+const desktop = "053448934186"
+const noice = "7c2e4f04d016"
+
+# The program and its folder. The window has its name from `bar_name` in `src/bar.na`.
+const name = "NorizonBar"
+
+fn main()
+  let words = args()
+  if length(words) > 1 or length(words) == 1 and words[0] != "test"
+    print_error("Usage: build.na [test]")
+    exit(2)
+  build(length(words) == 1) else problem
+    print_error(problem.message)
+    exit(1)
+
+fn build(tests: bool) or mistake
+  if not is_folder(platform())
+    fail "There is no bar for this system yet, only for Windows."
+  let shared = try folder_of("NorizonDE", desktop, environment("NORIZON_DE"))
+  let library_folder = try folder_of("Noice", noice, environment("NOICE"))
+  try create_folder("build/src")
+  for file in ["ask.na", "chosen.na", "clock.na", "dock.na", "folder.na", "horizon.na", "logo.txt", "look.na", "pills.na", "round.na", "signs.txt", "strip.na", "tile.na"]
+    try write_file("build/src/" + file, try read_file(shared + "/src/" + file))
+  # After them, because some have the same name and take their place.
+  for folder in ["src", platform()]
+    for file in try list_folder(folder)
+      try write_file("build/src/" + file, try read_file(folder + "/" + file))
+  try must_run("xcopy", ["/E", "/I", "/Y", "/Q", windows_path(library_folder + "/libraries/noice"), "build\\src\\libraries\\noice"])
+  if tests
+    try must_run("noira", ["test", "build/src/tests.na"])
+    return
+  try create_folder("build/" + name)
+  try must_run("noira", ["build", "build/src/bar.na", "--window", "--out", f"build/{name}/{name}.exe"])
+  try must_run("xcopy", ["/Y", "/Q", "assets\\Inter-*", "build\\" + name])
+  try write_file(f"build/{name}/Noice-NOTICES.txt", try read_file(library_folder + "/libraries/noice/NOTICES.txt"))
+
+fn windows_path(path: text) -> text
+  return replace(path, "/", "\\")
+
+# Where the files of another repository are, in the version that we want.
+fn folder_of(repository: text, version: text, own: text) -> text or mistake
+  if own != ""
+    return replace(own, "\\", "/")
+  let folder = "build/" + repository
+  if not exists(folder)
+    try must_run("git", ["clone", "-q", "https://github.com/Noiraverse/" + repository, folder])
+  try must_run("git", ["-C", folder, "fetch", "-q"])
+  try must_run("git", ["-C", folder, "checkout", "-q", version])
+  return folder
+
+fn must_run(program: text, words: [text]) or mistake
+  if try run(program, words) != 0
+    fail program + " " + join(words, " ") + " went wrong"

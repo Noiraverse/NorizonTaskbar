@@ -1,0 +1,56 @@
+# The programs in the bar. It has the functions of `apps.na` in NorizonDE that the drawing needs, which reads files of Linux.
+use chosen
+use shell
+
+# `id` is the program as shell.na knows it, and `groups` says what kind it is, in the words that NorizonDE has for them.
+record App id="" name="" groups="" icon="" class="" key=""
+
+fn made_app(id: text, groups: text) -> App
+  let name = name_of_program(id)
+  return App(id=copy(id), name=name, groups=groups, icon=copy(id), class=copy(id), key=lower(name))
+
+# The ones that most people need, and those that the person keeps in the dock. Others come when they have a window.
+fn read_apps() -> [App]
+  let out: [App] = []
+  add_app(out, environment("SystemRoot") + "\\explorer.exe", "FileManager")
+  add_app(out, usual_browser(), "WebBrowser")
+  add_app(out, store + "Microsoft.WindowsTerminal_8wekyb3d8bbwe!App", "TerminalEmulator")
+  add_app(out, store + "Microsoft.WindowsNotepad_8wekyb3d8bbwe!App", "TextEditor")
+  add_app(out, store + "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel", "Settings")
+  let kept = read_file(settings_folder() + "/dock") else ""
+  for line in lines(kept)
+    add_app(out, trim(line), "")
+  return out
+
+fn add_app(apps: [App], id: text, groups: text)
+  if id == "" or place_of(apps, id) >= 0
+    return
+  if is_from_store(id)
+    if name_in_windows(id) == ""
+      return
+  else if not exists(id)
+    return
+  push(apps, made_app(id, groups))
+
+fn place_of(apps: [App], id: text) -> int
+  let small = lower(id)
+  for i, app in apps
+    if lower(app.id) == small
+      return i
+  return -1
+
+# The program that a window belongs to. One that isn't in the list yet comes into it.
+fn app_of_window(apps: [App], class: text) -> int
+  if class == ""
+    return -1
+  let at = place_of(apps, class)
+  if at >= 0
+    return at
+  push(apps, made_app(class, ""))
+  return length(apps) - 1
+
+# "" or what went wrong.
+fn start_app(app: App) -> text
+  if open_program(app.id)
+    return ""
+  return app.name + " didn't start"

@@ -1,0 +1,6 @@
+# In NorizonDE, this says whether the menu of the desktop is open. Here the cat opens the Start menu, which closes by itself.
+fn has_menu() -> bool
+  return false
+
+fn close_menu() -> bool
+  return false

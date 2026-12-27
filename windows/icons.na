@@ -1,0 +1,30 @@
+# The icons of programs, as Windows has them. NorizonDE has a file with the same functions for Linux.
+use noice
+use shell
+
+record Icons pictures:{text: int} paintings:[noice.Painting]
+
+# The number of the picture for an icon, or 0 when there is none. It is made once.
+fn picture_for(window: noice.Window, icons: Icons, icon: text, size: number) -> int
+  if icon == ""
+    return 0
+  let count = int(size * max(window.scale, 1.0) + 0.5)
+  let name = f"{icon} {count}"
+  if not contains(icons.pictures, name)
+    icons.pictures[name] = 0
+    let dots = icon_dots(icon, count)
+    if length(dots) > 0
+      let painting = noice.new_painting(window, count, count)
+      painting.dots = dots
+      noice.update_painting(window, painting)
+      icons.pictures[name] = painting.picture
+      push(icons.paintings, painting)
+  return icons.pictures[name]
+
+# The same name always has the same color.
+fn letter_color(name: text) -> int
+  let sum = 7
+  for i in 0..length(name)
+    sum = (sum * 31 + name[i]) % 100003
+  let colors = [noice.rgb(31, 143, 158), noice.rgb(51, 161, 101), noice.rgb(214, 138, 40), noice.rgb(206, 62, 112), noice.rgb(122, 80, 200), noice.rgb(214, 88, 66), noice.rgb(62, 104, 214)]
+  return colors[sum % length(colors)]

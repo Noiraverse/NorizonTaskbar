@@ -1,0 +1,233 @@
+# What Windows knows about programs: their names, their icons, and how they start. A program is known by its file, or by its address in
+# the list of all apps when it came from the store, such as "shell:AppsFolder\Microsoft.WindowsNotepad_8wekyb3d8bbwe!App".
+
+library "msvcrt.dll"
+  fn c_address(to: bytes, from: bytes, size: int) -> int = "memmove"
+  fn c_copy_out(to: bytes, from: int, size: int) -> int = "memmove"
+
+library "kernel32.dll"
+  fn w_length(what: int) -> int32 = "lstrlenW"
+
+library "ole32.dll"
+  fn w_begin(zero: int, how: int32) -> int32 = "CoInitializeEx"
+  fn w_free(what: int) = "CoTaskMemFree"
+
+library "oleaut32.dll"
+  fn w_call(object: int, place: int, how: int32, gives: int32, count: int32, kinds: int, values: int, result: bytes) -> int32 = "DispCallFunc"
+
+library "shell32.dll"
+  fn w_item(name: bytes, zero: int, kind: bytes, out: bytes) -> int32 = "SHCreateItemFromParsingName"
+  fn w_open(window: int, how: int, what: bytes, words: int, folder: bytes, shows: int32) -> int = "ShellExecuteW"
+
+library "shlwapi.dll"
+  fn w_program_for(flags: int32, what: int32, kind: bytes, how: bytes, out: bytes, size: bytes) -> int32 = "AssocQueryStringW"
+
+library "version.dll"
+  fn w_about_size(file: bytes, zero: int) -> int32 = "GetFileVersionInfoSizeW"
+  fn w_about(file: bytes, zero: int32, size: int32, out: bytes) -> int32 = "GetFileVersionInfoW"
+  fn w_about_value(about: bytes, name: bytes, place: bytes, size: bytes) -> int32 = "VerQueryValueW"
+
+library "gdi32.dll"
+  fn w_paper(like: int) -> int = "CreateCompatibleDC"
+  fn w_drop_paper(paper: int) -> int32 = "DeleteDC"
+  fn w_dots(paper: int, picture: int, first: int32, count: int32, out: bytes, about: bytes, colors: int32) -> int32 = "GetDIBits"
+  fn w_drop_picture(picture: int) -> int32 = "DeleteObject"
+
+const store = "shell:AppsFolder\\"
+
+# Texts with two bytes for each letter, as Windows has them.
+fn wide(what: text) -> bytes
+  let out = bytes(length(what) * 2 + 2)
+  let at = 0
+  let i = 0
+  while i < length(what)
+    let c = what[i]
+    let more = 0
+    if c >= 240
+      c -= 240
+      more = 3
+    else if c >= 224
+      c -= 224
+      more = 2
+    else if c >= 192
+      c -= 192
+      more = 1
+    i += 1
+    for k in 0..more
+      if i < length(what)
+        c = c * 64 + what[i] - 128
+        i += 1
+    if c >= 65536
+      put_half(out, at, 55296 + (c - 65536) // 1024)
+      at += 2
+      c = 56320 + (c - 65536) % 1024
+    put_half(out, at, c)
+    at += 2
+  return out
+
+fn put_half(out: bytes, at: int, n: int)
+  put_byte(out, at, n % 256)
+  put_byte(out, at + 1, n // 256)
+
+fn narrow(from: bytes, count: int) -> text
+  let out: [int] = []
+  let high = 0
+  for i in 0..count
+    let c = get_byte(from, i * 2) + get_byte(from, i * 2 + 1) * 256
+    if c >= 55296 and c < 56320
+      high = c
+      continue
+    if c >= 56320 and c < 57344 and high != 0
+      c = 65536 + (high - 55296) * 1024 + c - 56320
+    high = 0
+    if c < 128
+      push(out, c)
+    else if c < 2048
+      push(out, 192 + c // 64, 128 + c % 64)
+    else if c < 65536
+      push(out, 224 + c // 4096, 128 + c // 64 % 64, 128 + c % 64)
+    else
+      push(out, 240 + c // 262144, 128 + c // 4096 % 64, 128 + c // 64 % 64, 128 + c % 64)
+  return from_bytes(out)
+
+fn address_of(block: bytes) -> int
+  return c_address(block, block, 0)
+
+fn text_at(place: int) -> text
+  if place == 0
+    return ""
+  let count = w_length(place)
+  let out = bytes(count * 2 + 2)
+  c_copy_out(out, place, count * 2)
+  return narrow(out, count)
+
+fn put_whole(out: bytes, at: int, n: int)
+  put_int32(out, at, bit_and(n, 4294967295))
+  put_int32(out, at + 4, bit_and(shift_right(n, 32), 4294967295))
+
+fn whole_at(from: bytes, at: int) -> int
+  return bit_or(bit_and(get_int32(from, at), 4294967295), shift_left(get_int32(from, at + 4), 32))
+
+# Calls function `which` of an object of Windows. True when it went well.
+fn ask_object(object: int, which: int, values: [int]) -> bool
+  let block = bytes(160)
+  let base = address_of(block)
+  for i, value in values
+    # 20 is a whole number with 64 bits. The kinds come first, then where the values are, then the values.
+    put_byte(block, i * 2, 20)
+    put_whole(block, 16 + i * 8, base + 64 + i * 24)
+    put_byte(block, 64 + i * 24, 20)
+    put_whole(block, 72 + i * 24, value)
+  let result = bytes(24)
+  return w_call(object, which * 8, 4, 3, length(values), base, base + 16, result) == 0 and get_int32(result, 8) == 0
+
+# The object for a program, or 0 when there is no such program. `kind` is its long number.
+fn object_for(id: text, kind: [int]) -> int
+  w_begin(0, 2)
+  let number_of_kind = bytes(16)
+  for i, c in kind
+    put_byte(number_of_kind, i, c)
+  let out = bytes(8)
+  if w_item(wide(id), 0, number_of_kind, out) != 0
+    return 0
+  return whole_at(out, 0)
+
+# The name that Windows shows for it, or "" when it isn't installed.
+fn name_in_windows(id: text) -> text
+  # IShellItem
+  let item = object_for(id, [30, 109, 130, 67, 24, 231, 238, 66, 188, 85, 161, 226, 97, 195, 123, 254])
+  if item == 0
+    return ""
+  let out = bytes(8)
+  let name = ""
+  if ask_object(item, 5, [0, address_of(out)])
+    name = text_at(whole_at(out, 0))
+    w_free(whole_at(out, 0))
+  ask_object(item, 2, [])
+  return name
+
+fn is_from_store(id: text) -> bool
+  return starts_with(id, store)
+
+# What the file of a program says it is called, such as "Google Chrome", or its name without ".exe".
+fn name_of_program(id: text) -> text
+  if is_from_store(id)
+    return name_in_windows(id)
+  let file = wide(id)
+  let size = w_about_size(file, 0)
+  if size > 0
+    let about = bytes(size)
+    let place = bytes(8)
+    let count = bytes(4)
+    if w_about(file, 0, size, about) != 0 and w_about_value(about, wide("\\VarFileInfo\\Translation"), place, count) != 0 and get_int32(count, 0) >= 4
+      let language = bytes(4)
+      c_copy_out(language, whole_at(place, 0), 4)
+      let which = hex_byte(get_byte(language, 1)) + hex_byte(get_byte(language, 0)) + hex_byte(get_byte(language, 3)) + hex_byte(get_byte(language, 2))
+      if w_about_value(about, wide("\\StringFileInfo\\" + which + "\\FileDescription"), place, count) != 0
+        let name = trim(text_at(whole_at(place, 0)))
+        if name != ""
+          return name
+  return name_of_file(id)
+
+fn hex_byte(n: int) -> text
+  return slice("0123456789abcdef", n // 16, n // 16 + 1) + slice("0123456789abcdef", n % 16, n % 16 + 1)
+
+fn name_of_file(path: text) -> text
+  let parts = split(replace(path, "\\", "/"), "/")
+  let name = parts[length(parts) - 1]
+  if ends_with(lower(name), ".exe")
+    return slice(name, 0, length(name) - 4)
+  return name
+
+# Its icon with `size` dots at each side, as red, green, blue and alpha, or nothing.
+fn icon_dots(id: text, size: int) -> bytes
+  # IShellItemImageFactory
+  let maker = object_for(id, [121, 139, 193, 188, 22, 186, 47, 68, 128, 196, 138, 89, 195, 12, 70, 59])
+  if maker == 0
+    return bytes(0)
+  let out = bytes(8)
+  # 4 is for the icon only, and not a small picture of what is in the file.
+  let good = ask_object(maker, 3, [size + shift_left(size, 32), 4, address_of(out)])
+  ask_object(maker, 2, [])
+  if not good
+    return bytes(0)
+  let picture = whole_at(out, 0)
+  let about = bytes(44)
+  put_int32(about, 0, 40)
+  put_int32(about, 4, size)
+  # Below 0, the first row is the top one.
+  put_int32(about, 8, -size)
+  put_int32(about, 12, 1 + 32 * 65536)
+  let dots = bytes(size * size * 4)
+  let paper = w_paper(0)
+  let rows = w_dots(paper, picture, 0, size, dots, about, 0)
+  w_drop_paper(paper)
+  w_drop_picture(picture)
+  if rows != size
+    return bytes(0)
+  straighten(dots)
+  return dots
+
+# Windows gives blue first, and colors that are darker by their alpha already.
+fn straighten(dots: bytes)
+  for i in 0..length(dots) // 4
+    let at = i * 4
+    let alpha = get_byte(dots, at + 3)
+    if alpha > 0
+      let blue = get_byte(dots, at)
+      put_byte(dots, at, min((get_byte(dots, at + 2) * 255 + alpha // 2) // alpha, 255))
+      put_byte(dots, at + 1, min((get_byte(dots, at + 1) * 255 + alpha // 2) // alpha, 255))
+      put_byte(dots, at + 2, min((blue * 255 + alpha // 2) // alpha, 255))
+
+# The file of the browser that the person chose, or "".
+fn usual_browser() -> text
+  let out = bytes(2048)
+  let size = bytes(4)
+  put_int32(size, 0, 1024)
+  # 2 is for the program itself.
+  if w_program_for(0, 2, wide("https"), wide("open"), out, size) != 0
+    return ""
+  return narrow(out, max(get_int32(size, 0) - 1, 0))
+
+fn open_program(id: text) -> bool
+  return w_open(0, 0, wide(id), 0, wide(environment("USERPROFILE")), 1) > 32

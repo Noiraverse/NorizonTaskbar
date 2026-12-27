@@ -1,0 +1,133 @@
+# The windows of other programs, and what can be done with them. It has the functions of `open.na` in NorizonDE, which asks the
+# desktop on Linux for them. Windows has no list to follow, so `hear_desk` looks at all windows each time.
+use shell
+
+library "user32.dll"
+  fn w_next(inside: int, after: int, kind: int, title: int) -> int = "FindWindowExW"
+  fn w_child(inside: int, after: int, kind: bytes, title: int) -> int = "FindWindowExW"
+  fn w_is_there(window: int) -> int32 = "IsWindow"
+  fn w_is_seen(window: int) -> int32 = "IsWindowVisible"
+  fn w_is_small(window: int) -> int32 = "IsIconic"
+  fn w_style(window: int, which: int32) -> int = "GetWindowLongPtrW"
+  fn w_beside(window: int, which: int32) -> int = "GetWindow"
+  fn w_first_owner(window: int, which: int32) -> int = "GetAncestor"
+  fn w_title(window: int, out: bytes, room: int32) -> int32 = "GetWindowTextW"
+  fn w_kind(window: int, out: bytes, room: int32) -> int32 = "GetClassNameW"
+  fn w_front() -> int = "GetForegroundWindow"
+  fn w_to_front(window: int) -> int32 = "SetForegroundWindow"
+  fn w_show(window: int, how: int32) -> int32 = "ShowWindowAsync"
+  fn w_post(window: int, what: int32, one: int, two: int) -> int32 = "PostMessageW"
+  fn w_whose(window: int, program: bytes) -> int32 = "GetWindowThreadProcessId"
+
+library "dwmapi.dll"
+  fn w_look(window: int, which: int32, out: bytes, size: int32) -> int32 = "DwmGetWindowAttribute"
+
+library "kernel32.dll"
+  fn w_program(rights: int32, keeps: int32, number: int32) -> int = "OpenProcess"
+  fn w_file(program: int, how: int32, out: bytes, size: bytes) -> int32 = "QueryFullProcessImageNameW"
+  fn w_store_name(program: int, size: bytes, out: bytes) -> int32 = "GetApplicationUserModelId"
+  fn w_close(what: int) -> int32 = "CloseHandle"
+
+# `class` is the program that the window belongs to, as shell.na knows it.
+record Open id=0 title="" class="" active=false small=false known=true
+
+record Desk windows:[Open]
+
+fn open_desk() -> Desk?
+  let out = Desk()
+  hear_desk(out)
+  return out
+
+fn hear_windows(desk: Desk)
+  hear_desk(desk)
+
+# A window keeps its place in the list for as long as it is open.
+fn hear_desk(desk: Desk) -> bool
+  let front = w_first_owner(w_front(), 3)
+  let known: {int: bool} = {}
+  let i = 0
+  while i < length(desk.windows)
+    let one = desk.windows[i]
+    if not is_listed(one.id)
+      remove(desk.windows, i)
+      continue
+    look_at(one, front)
+    known[one.id] = true
+    i += 1
+  let at = w_next(0, 0, 0, 0)
+  # A window that closes meanwhile can end the way through the list. Then the others come in the next look.
+  let left = 5000
+  while at != 0 and left > 0
+    if not contains(known, at) and is_listed(at)
+      let one = Open(id=at)
+      look_at(one, front)
+      push(desk.windows, one)
+      known[at] = true
+    at = w_next(0, at, 0, 0)
+    left -= 1
+  return true
+
+# Whether a window belongs into a bar, by the rules that the one of Windows has.
+fn is_listed(window: int) -> bool
+  if w_is_there(window) == 0 or w_is_seen(window) == 0
+    return false
+  let style = w_style(window, -20)
+  # 128 is for tools. The next two can ask for a place in the bar with 262144: windows of windows, and those that never get the keyboard.
+  if bit_and(style, 128) != 0
+    return false
+  if bit_and(style, 262144) == 0 and (bit_and(style, 134217728) != 0 or w_beside(window, 4) != 0)
+    return false
+  # Apps that sleep, and what is on another desktop, are there and can't be seen.
+  let hidden = bytes(4)
+  if w_look(window, 14, hidden, 4) == 0 and get_int32(hidden, 0) != 0
+    return false
+  return w_title(window, bytes(8), 4) > 0
+
+fn look_at(one: Open, front: int)
+  let name = bytes(1024)
+  one.title = narrow(name, w_title(one.id, name, 512))
+  one.active = one.id == front
+  one.small = w_is_small(one.id) != 0
+  if one.class == ""
+    one.class = program_of(one.id)
+
+# "" while Windows doesn't say it.
+fn program_of(window: int) -> text
+  let from = window
+  let kind = bytes(512)
+  if narrow(kind, w_kind(window, kind, 256)) == "ApplicationFrameWindow"
+    # Windows draws the frame of such an app, and the app is the window inside of it.
+    from = w_child(window, 0, wide("Windows.UI.Core.CoreWindow"), 0)
+    if from == 0
+      return ""
+  let number_there = bytes(4)
+  w_whose(from, number_there)
+  let program = w_program(4096, 0, get_int32(number_there, 0))
+  if program == 0
+    return ""
+  let out = ""
+  let room = bytes(65536)
+  let size = bytes(4)
+  put_int32(size, 0, 32768)
+  if w_store_name(program, size, room) == 0
+    out = store + narrow(room, max(get_int32(size, 0) - 1, 0))
+  else
+    put_int32(size, 0, 32768)
+    if w_file(program, 0, room, size) != 0
+      out = narrow(room, get_int32(size, 0))
+  w_close(program)
+  return out
+
+# Brings a window to the front, and takes the one that is there off the screen, as a click on its button does.
+fn press_window(desk: Desk, window: Open)
+  if window.active and not window.small
+    w_show(window.id, 6)
+    return
+  if window.small
+    w_show(window.id, 9)
+  w_to_front(window.id)
+
+# Asks the program to close it.
+fn close_open(desk: Desk, window: Open)
+  # 274 and 61536 are what the X in its corner sends.
+  w_post(window.id, 274, 61536, 0)

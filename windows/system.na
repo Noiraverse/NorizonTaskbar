@@ -1,0 +1,28 @@
+# What the bar asks of Windows itself, besides the windows and programs of open.na and apps.na.
+use noice
+use shell
+
+library "user32.dll"
+  fn w_key(key: int32, code: int32, how: int32, more: int) = "keybd_event"
+  fn w_let_front(program: int32) -> int32 = "AllowSetForegroundWindow"
+  fn w_find(kind: int, title: bytes) -> int = "FindWindowW"
+  fn w_place(window: int, area: bytes) -> int32 = "GetWindowRect"
+  fn w_size(which: int32) -> int32 = "GetSystemMetrics"
+
+fn is_open_already(name: text) -> bool
+  return w_find(0, wide(name)) != 0
+
+# Opens the Start menu: the key with the sign of Windows, down and up.
+fn open_start()
+  w_key(91, 0, 0, 0)
+  w_key(91, 0, 2, 0)
+
+# Lets the next program that this one starts take the keyboard. Windows would keep its window behind the one in front otherwise.
+fn let_front()
+  w_let_front(-1)
+
+# How far the window is from the left side of the screen and from its lower end, in points. A bar of Windows can be there.
+fn gaps_of(window: noice.Window) -> [number]
+  let area = bytes(16)
+  w_place(window.handle, area)
+  return [number(get_int32(area, 0)) / window.scale, number(w_size(1) - get_int32(area, 12)) / window.scale]
