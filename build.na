@@ -41,7 +41,7 @@ fn build(tests: bool) or mistake
   try must_run("noira", ["build", "build/src/bar.na", "--window", "--out", f"build/{name}/{name}.exe"])
   try must_run("noira", ["run", "tools/icon.na", f"build/{name}/{name}.exe", "assets/logo/norizon_taskbar.ico"])
   try must_run("xcopy", ["/Y", "/Q", "assets\\Inter-*", "build\\" + name])
-  try write_file(f"build/{name}/LICENSE.txt", try read_file("LICENSE"))
+  try write_file(f"build/{name}/LICENSE.md", try read_file("LICENSE.md"))
   try write_file(f"build/{name}/Noice-NOTICES.txt", try read_file(library_folder + "/libraries/noice/NOTICES.txt"))
 
 fn windows_path(path: text) -> text

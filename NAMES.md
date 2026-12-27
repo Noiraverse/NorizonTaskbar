@@ -1,12 +1,12 @@
 # Using our names
 
-Norizon Taskbar, Norizon, Noiraverse and the names of our other projects tell people what comes from us, and so do their logos. This page says how you can use them. It is separate from the [license](LICENSE), which is about the code and doesn't change because of this page.
+Norizon Taskbar, Norizon, Noiraverse and the names of our other projects tell people what comes from us, and so do their logos. This page says how you can use them. It is separate from the [license](LICENSE.md), which is about the code and doesn't change because of this page.
 
 You don't need to ask us before you:
 
 - say that your work is made with Norizon Taskbar, made for it, based on it or compatible with it, as long as that is true
 - use the name when you write, teach or talk about Norizon Taskbar
-- pass on copies of Norizon Taskbar that you haven't changed, under its own name.
+- pass on copies of Norizon Taskbar that you haven't changed, under its own name, for what the license allows.
 
 If you pass on a changed version:
 
