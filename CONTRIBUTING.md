@@ -4,7 +4,7 @@ You can open an issue or a pull request. [Khoa](https://github.com/kynthesis) de
 
 ## The contributor agreement
 
-Each pull request has a box to tick, which says that you agree to the [contributor agreement](https://github.com/Noiraverse/.github/blob/main/contributors/AGREEMENT.md). We can merge your work once it's ticked. The agreement says that:
+Each pull request has a box to tick, which says that you agree to the [contributor agreement](https://github.com/kynthesis/.github/blob/main/contributors/AGREEMENT.md). We can merge your work once it's ticked. The agreement says that:
 
 - you keep the copyright of your work, and can use it elsewhere as you like
 - Khoa D. Vo may use, change and sell your work under any license, including in paid versions, and you aren't paid for it

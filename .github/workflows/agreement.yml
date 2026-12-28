@@ -10,4 +10,4 @@ permissions:
 
 jobs:
   agreement:
-    uses: Noiraverse/.github/.github/workflows/agreement.yml@main
+    uses: kynthesis/.github/.github/workflows/agreement.yml@main

@@ -39,14 +39,14 @@ It doesn't start by itself when you log in. Your choices are in the folder `%APP
 
 The code that draws the bar comes from Norizon Desktop, whose repository isn't public yet. Until it is, only people with access to it can build this one.
 
-You need Windows, git, and [Noira](https://github.com/Noiraverse/Noira) 0.3.59 or newer as `noira`:
+You need Windows, git, and [Noira](https://github.com/kynthesis/Noira) 0.3.59 or newer as `noira`:
 
 ```powershell
 noira run build.na
 build\NorizonTaskbar\NorizonTaskbar.exe
 ```
 
-`noira run build.na test` runs the tests. The build gets Norizon Desktop and [Noice](https://github.com/Noiraverse/Noice), the library for windows and drawing, from GitHub, each in a fixed version. The program needs neither of them to run, only the files next to it.
+`noira run build.na test` runs the tests. The build gets Norizon Desktop and [Noice](https://github.com/kynthesis/Noice), the library for windows and drawing, from GitHub, each in a fixed version. The program needs neither of them to run, only the files next to it.
 
 All code here is Noira. The program calls Windows through its usual libraries, and the build uses `git` and `xcopy`.
 
@@ -54,7 +54,7 @@ All code here is Noira. The program calls Windows through its usual libraries, a
 
 Norizon Taskbar is source-available: you can read the code, and use, change and share it for noncommercial purposes under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Commercial use needs a separate license from [Khoa](https://github.com/kynthesis). Version 0.0.4 was published under the Apache License 2.0 and stays under it.
 
-Required Notice: Copyright 2026 Khoa D. Vo (https://github.com/Noiraverse/NorizonTaskbar)
+Required Notice: Copyright 2026 Khoa D. Vo (https://github.com/kynthesis/NorizonTaskbar)
 
 A changed version needs a name of its own, and [NAMES.md](NAMES.md) says how you can use ours.
 
