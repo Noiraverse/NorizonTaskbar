@@ -10,4 +10,4 @@ permissions:
 
 jobs:
   agreement:
-    uses: kynthesis/.github/.github/workflows/agreement.yml@main
+    uses: Nolygon/.github/.github/workflows/agreement.yml@main
